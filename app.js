@@ -43,7 +43,7 @@ function feedback(s){$('feedback').textContent=s}
 try{const raw=localStorage.getItem(key);if(raw)state=validate(JSON.parse(raw));else{const old=localStorage.getItem('chronometrazh.v1');if(old){state=validate(JSON.parse(old));localStorage.setItem(key,JSON.stringify(state))}}}catch(_){broken=true;feedback('Не удалось открыть журнал. Старые данные не удалены.')}
 function save(next,replace=false){
  if(broken&&!replace){feedback('Сначала восстанови журнал из копии.');return false}
- try{next=validate(next);localStorage.setItem(key,JSON.stringify(next));state=next;broken=false;feedback('');render();return true}catch(e){feedback(e.message||'Не удалось сохранить.');return false}
+ try{next=validate(next);localStorage.setItem(key,JSON.stringify(next));state=next;broken=false;feedback('');render();globalThis.taktChanged?.();return true}catch(e){feedback(e.message||'Не удалось сохранить.');return false}
 }
 addEventListener('storage',e=>{if(e.key!==key||!e.newValue)return;try{state=validate(JSON.parse(e.newValue));broken=false;render()}catch(_){}});
 function stats(rows,a,b,now=fresh()){const total={good:0,bad:0,none:0};for(const r of rows)if(r.end!==null&&r.end<=now)total[r.rating]+=Math.max(0,Math.min(r.end,b)-Math.max(r.start,a));return total}
@@ -136,7 +136,7 @@ $('log-tab').onclick=()=>tab(false);$('chart-tab').onclick=()=>tab(true);
 function period(v){week=v;$('day-period').setAttribute('aria-pressed',String(!v));$('week-period').setAttribute('aria-pressed',String(v));chart()}
 $('day-period').onclick=()=>period(false);$('week-period').onclick=()=>period(true);
 
-$('export').onclick=()=>{if(broken){feedback('Текущую копию открыть не удалось.');return}const a=create('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='chronometrazh-'+dayKey(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('export').onclick=()=>{if(broken){feedback('Текущую копию открыть не удалось.');return}const a=create('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='takt-'+dayKey(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('import').onclick=()=>$('backup').click();$('backup').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>5000000)throw Error('Файл слишком большой.');const next=validate(JSON.parse(await f.text()));if((state.rows.length||broken)&&!confirm('Заменить журнал записями из этой копии?'))return;if(save(next,true))feedback('Копия восстановлена.')}catch(err){feedback(err instanceof SyntaxError?'Это не копия журнала в формате JSON.':err.message)}};
 $('date').value=dayKey(new Date());$('date').max=$('date').value;$('date').onchange=()=>{if(!$('date').value)$('date').value=dayKey(new Date());render()};render();
 setInterval(()=>{if(!$('editor').open)render()},60000);
