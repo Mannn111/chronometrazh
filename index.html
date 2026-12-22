@@ -2,17 +2,17 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101010">
-<title>Хронометраж</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=2"><script src="app.js?v=2" defer></script>
+<title>Хронометраж</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css?v=3"><script src="app.js?v=3" defer></script>
 </head>
 <body>
 <header class="top"><div class="brand"><img src="icon.svg" width="34" height="34" alt="">Хронометраж</div><nav aria-label="Разделы"><button id="log-tab" type="button" aria-current="page">Записи</button><button id="chart-tab" type="button">Диаграмма</button></nav></header>
 <main>
 <section id="journal" aria-labelledby="journal-title">
-<div class="hero"><p class="eyebrow">Личный журнал</p><h1 id="journal-title">Куда ушло <em>время?</em></h1><p>Записывай занятие, когда оно закончено. Начало подставится автоматически.</p><button type="button" class="primary" id="new-entry"><span aria-hidden="true">＋</span> Записать занятие</button> <button class="ghost pause-btn" type="button" id="quick-pause">Ⅱ Пауза 15 мин</button></div>
+<div class="hero"><p class="eyebrow">Личный журнал</p><h1 id="journal-title">Куда ушло <em>время?</em></h1><p>Укажи время окончания занятия, даже если оно ещё идёт. Начало подставится автоматически.</p><button type="button" class="primary" id="new-entry"><span aria-hidden="true">＋</span> Записать занятие</button> <button class="ghost pause-btn" type="button" id="quick-pause">Ⅱ Пауза 15 мин</button></div>
 <section class="panel"><div class="panel-head"><div><p class="eyebrow">Лента</p><h2>Записи дня</h2></div><label class="date"><span class="sr">Дата записей</span><input type="date" id="date"></label></div><div id="day-start-bar"><span id="day-start-text"></span><button class="ghost" type="button" id="set-start">Начало дня</button></div><div id="entries"></div></section>
 </section>
 <section id="analytics" aria-labelledby="chart-title" hidden>
-<div class="hero smaller"><p class="eyebrow">Итоги</p><h1 id="chart-title">Время <em>в цифрах</em></h1><p>Диаграмма учитывает только завершённые записи, которым ты поставил оценку.</p></div>
+<div class="hero smaller"><p class="eyebrow">Итоги</p><h1 id="chart-title">Время <em>в цифрах</em></h1><p>Диаграмма учитывает завершённые занятия. Запланированные появятся в ней после окончания.</p></div>
 <section class="panel"><div class="panel-head"><h2 id="period-label">За день</h2><div class="switch" role="group" aria-label="Период"><button type="button" id="day-period" aria-pressed="true">День</button><button type="button" id="week-period" aria-pressed="false">Неделя</button></div></div><div class="chart-body"><div class="ring" id="ring" aria-hidden="true"><div><strong id="ratio">—</strong><span>полезное</span></div></div><div class="stats" id="stats"></div></div><p id="chart-note" class="hint"></p></section>
 </section>
 <footer><span>Только в этом браузере</span><div><button id="export" class="link" type="button">Скачать копию</button><button id="import" class="link" type="button">Восстановить</button><input type="file" id="backup" accept=".json,application/json" hidden></div></footer><p class="feedback" id="feedback" role="status"></p>
