@@ -163,14 +163,31 @@ function renderProgress(){
  $('progress-note').textContent=sumStats(total)?'Доля пользы считается только по оценённому времени.':'Нет завершённых записей за этот период.';
  const list=$('progress-days');list.replaceChildren();
  for(const {d,a,tot} of days){
-  const sum=sumStats(tot),pct=percentOf(tot),open=d===progressSelected;
+  const sum=sumStats(tot),pct=percentOf(tot),open=d===progressSelected,records=dayRows(d);
   const row=create('div',undefined,'progress-row'),btn=create('button',undefined,'progress-day');btn.type='button';btn.setAttribute('aria-expanded',String(open));btn.setAttribute('aria-controls','detail-'+d);
-  const title=create('span',undefined,'progress-day-name');title.append(create('strong',historyDayFmt.format(a)),create('small',sum?span(sum):'Нет записей'));
+  const title=create('span',undefined,'progress-day-name');title.append(create('strong',historyDayFmt.format(a)),create('small',sum?span(sum):records.length?'Нет завершённых':'Нет записей'));
   const track=create('span',undefined,'progress-track');track.setAttribute('aria-hidden','true');
   for(const k of ['good','bad','none']){const seg=create('i',undefined,'progress-seg '+k);seg.style.width=(tot[k]/max*100)+'%';track.append(seg)}
   const score=create('b',pct===null?'—':pct+'%','progress-percent');btn.append(title,track,score);
   const detail=create('div',undefined,'progress-details');detail.id='detail-'+d;detail.hidden=!open;
-  for(const k of ['good','bad','none']){const el=create('span');el.append(create('i',undefined,'dot '+k),label[k]+': '+span(tot[k]));detail.append(el)}
+  if(open){
+   const breakdown=create('div',undefined,'progress-day-breakdown');
+   for(const k of ['good','bad','none']){const el=create('span');el.append(create('i',undefined,'dot '+k),label[k]+': '+span(tot[k]));breakdown.append(el)}
+   detail.append(breakdown);
+   const diary=create('div',undefined,'progress-records');
+   diary.append(create('h3','Записи дня'+(records.length?' · '+records.length:'')));
+   if(!records.length)diary.append(create('p','За этот день записей нет.','hint'));
+   const [,b]=dateBounds(d,false);
+   for(const r of records){
+    const from=Math.max(a,r.start),to=r.end===null?null:Math.min(b,r.end);
+    const time=clock(from)+(to===null?' —':(' – '+(to===b?'24:00':clock(to))));
+    const row=create('article',undefined,'progress-record'),info=create('div',undefined,'progress-record-info'),meta=create('small',undefined,'progress-record-meta'),rating=create('span',undefined,'progress-record-rating');
+    info.append(create('strong',r.title),meta);
+    meta.textContent=time+' · '+(to===null?'Не завершено':span(to-from)+(r.end>fresh()?' · '+(r.start>fresh()?'запланировано':'в процессе'):''));
+    rating.append(create('i',undefined,'dot '+r.rating),label[r.rating]);row.append(info,rating);diary.append(row);
+   }
+   detail.append(diary);
+  }
   btn.onclick=()=>{progressSelected=open?null:d;renderProgress();const replacement=$('detail-'+d)?.previousElementSibling;replacement?.focus()};
   row.append(btn,detail);list.append(row);
  }
