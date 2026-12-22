@@ -67,6 +67,7 @@ function render(){
   const edit=create('button',r.end===null?'Завершить':'Изменить','ghost');edit.onclick=()=>openForm(r.kind,r);actions.append(rating,edit);el.append(time,info,actions);list.append(el);
  }
  chart();
+ if(!$("progress").hidden)renderProgress();
 }
 function chart(){
  const [a,b]=dateBounds($('date').value,week),tot=stats(state.rows,a,b),rated=tot.good+tot.bad,percent=rated?Math.round(tot.good/rated*100):0;
@@ -131,10 +132,57 @@ $('form').onsubmit=e=>{
 };
 $('remove').onclick=()=>{if(confirm('Удалить эту запись? Остальные записи останутся без изменений.')){const n=copy(state);n.rows=n.rows.filter(r=>r.id!==editing);if(save(n))$('editor').close()}};
 $('cancel').onclick=()=>{afterStart=null;$('editor').close()};$('editor').addEventListener('cancel',()=>{afterStart=null});
-function tab(showChart){$('analytics').hidden=!showChart;$('journal').hidden=showChart;for(const [id,on] of [['log-tab',!showChart],['chart-tab',showChart]]){if(on)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current')}render()}
-$('log-tab').onclick=()=>tab(false);$('chart-tab').onclick=()=>tab(true);
+function tab(view){for(const [section,id] of [['journal','log-tab'],['analytics','chart-tab'],['progress','progress-tab']]){const on=section===view;$(section).hidden=!on;if(on)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current')}render()}
+$('log-tab').onclick=()=>tab('journal');$('chart-tab').onclick=()=>tab('analytics');$('progress-tab').onclick=()=>tab('progress');
 function period(v){week=v;$('day-period').setAttribute('aria-pressed',String(!v));$('week-period').setAttribute('aria-pressed',String(v));chart()}
 $('day-period').onclick=()=>period(false);$('week-period').onclick=()=>period(true);
+
+// Read-only historical view, independent of the journal date.
+let progressDays=7,progressSelected=null;
+const historyDayFmt=new Intl.DateTimeFormat('ru-RU',{weekday:'short',day:'numeric',month:'short'});
+const historyRangeFmt=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric'});
+const shiftDay=(d,n)=>{const a=new Date(d+'T12:00');a.setDate(a.getDate()+n);return dayKey(a)};
+const sumStats=t=>t.good+t.bad+t.none;
+const percentOf=t=>t.good+t.bad?Math.round(t.good/(t.good+t.bad)*100):null;
+function historyRows(rows,end,days,now=fresh()){
+ return Array.from({length:days},(_,i)=>{const d=shiftDay(end,-i),[a,b]=dateBounds(d,false);return {d,a,tot:stats(rows,a,b,now)}});
+}
+function renderProgress(){
+ const today=dayKey(new Date()),input=$('progress-date');
+ input.max=today;
+ if(!input.value||input.value>today)input.value=today;
+ const end=input.value,days=historyRows(state.rows,end,progressDays),first=days.at(-1),last=days[0],total={good:0,bad:0,none:0};
+ for(const {tot} of days)for(const k of Object.keys(total))total[k]+=tot[k];
+ const max=Math.max(1,...days.map(({tot})=>sumStats(tot))),ratio=percentOf(total);
+ $('progress-range').textContent=historyRangeFmt.format(first.a)+' — '+historyRangeFmt.format(last.a);
+ $('progress-ratio').textContent=ratio===null?'—':ratio+'%';
+ $('progress-total').textContent=span(sumStats(total));
+ $('progress-next').disabled=end>=today;$('progress-today').disabled=end===today;
+ $('progress-breakdown').replaceChildren();
+ for(const k of ['good','bad','none']){const el=create('div'),name=create('span');name.append(create('i',undefined,'dot '+k),label[k]);el.append(name,create('b',span(total[k])));$('progress-breakdown').append(el)}
+ $('progress-note').textContent=sumStats(total)?'Доля пользы считается только по оценённому времени.':'Нет завершённых записей за этот период.';
+ const list=$('progress-days');list.replaceChildren();
+ for(const {d,a,tot} of days){
+  const sum=sumStats(tot),pct=percentOf(tot),open=d===progressSelected;
+  const row=create('div',undefined,'progress-row'),btn=create('button',undefined,'progress-day');btn.type='button';btn.setAttribute('aria-expanded',String(open));btn.setAttribute('aria-controls','detail-'+d);
+  const title=create('span',undefined,'progress-day-name');title.append(create('strong',historyDayFmt.format(a)),create('small',sum?span(sum):'Нет записей'));
+  const track=create('span',undefined,'progress-track');track.setAttribute('aria-hidden','true');
+  for(const k of ['good','bad','none']){const seg=create('i',undefined,'progress-seg '+k);seg.style.width=(tot[k]/max*100)+'%';track.append(seg)}
+  const score=create('b',pct===null?'—':pct+'%','progress-percent');btn.append(title,track,score);
+  const detail=create('div',undefined,'progress-details');detail.id='detail-'+d;detail.hidden=!open;
+  for(const k of ['good','bad','none']){const el=create('span');el.append(create('i',undefined,'dot '+k),label[k]+': '+span(tot[k]));detail.append(el)}
+  btn.onclick=()=>{progressSelected=open?null:d;renderProgress();const replacement=$('detail-'+d)?.previousElementSibling;replacement?.focus()};
+  row.append(btn,detail);list.append(row);
+ }
+}
+function setProgressEnd(d){const today=dayKey(new Date());$('progress-date').value=d>today?today:d;progressSelected=null;renderProgress()}
+$('progress-date').value=dayKey(new Date());$('progress-date').max=$('progress-date').value;
+$('progress-date').onchange=()=>setProgressEnd($('progress-date').value||dayKey(new Date()));
+$('progress-prev').onclick=()=>setProgressEnd(shiftDay($('progress-date').value,-progressDays));
+$('progress-next').onclick=()=>setProgressEnd(shiftDay($('progress-date').value,progressDays));
+$('progress-today').onclick=()=>setProgressEnd(dayKey(new Date()));
+function setProgressDays(n){progressDays=n;$('progress-7').setAttribute('aria-pressed',String(n===7));$('progress-30').setAttribute('aria-pressed',String(n===30));progressSelected=null;renderProgress()}
+$('progress-7').onclick=()=>setProgressDays(7);$('progress-30').onclick=()=>setProgressDays(30);
 
 $('export').onclick=()=>{if(broken){feedback('Текущую копию открыть не удалось.');return}const a=create('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.download='takt-'+dayKey(new Date())+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $('import').onclick=()=>$('backup').click();$('backup').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{if(f.size>5000000)throw Error('Файл слишком большой.');const next=validate(JSON.parse(await f.text()));if((state.rows.length||broken)&&!confirm('Заменить журнал записями из этой копии?'))return;if(save(next,true))feedback('Копия восстановлена.')}catch(err){feedback(err instanceof SyntaxError?'Это не копия журнала в формате JSON.':err.message)}};

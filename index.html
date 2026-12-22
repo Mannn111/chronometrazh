@@ -2,10 +2,10 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101010">
-<title>ТАКТ</title><meta name="apple-mobile-web-app-title" content="ТАКТ"><meta name="application-name" content="ТАКТ"><link rel="icon" href="favicon.png" type="image/png"><link rel="apple-touch-icon" href="takt.png"><link rel="stylesheet" href="style.css?v=5"><script src="app.js?v=5" defer></script><script src="sync.js?v=5" defer></script>
+<title>ТАКТ</title><meta name="apple-mobile-web-app-title" content="ТАКТ"><meta name="application-name" content="ТАКТ"><link rel="icon" href="favicon.png" type="image/png"><link rel="apple-touch-icon" href="takt.png"><link rel="stylesheet" href="style.css?v=6"><script src="app.js?v=6" defer></script><script src="sync.js?v=5" defer></script>
 </head>
 <body>
-<header class="top"><div class="brand"><img src="favicon.png" width="34" height="34" alt="">ТАКТ</div><nav aria-label="Разделы"><button id="log-tab" type="button" aria-current="page">Записи</button><button id="chart-tab" type="button">Диаграмма</button></nav></header>
+<header class="top"><div class="brand"><img src="favicon.png" width="34" height="34" alt="">ТАКТ</div><nav aria-label="Разделы"><button id="log-tab" type="button" aria-current="page">Записи</button><button id="chart-tab" type="button">Диаграмма</button><button id="progress-tab" type="button">Прогресс</button></nav></header>
 <main>
 <section id="journal" aria-labelledby="journal-title">
 <div class="hero"><p class="eyebrow">Личный журнал</p><h1 id="journal-title" style="margin-bottom:24px">Куда ушло <em>время?</em></h1><button type="button" class="primary" id="new-entry"><span aria-hidden="true">＋</span> Записать занятие</button> <button class="ghost pause-btn" type="button" id="quick-pause">Ⅱ Пауза 15 мин</button></div>
@@ -14,6 +14,17 @@
 <section id="analytics" aria-labelledby="chart-title" hidden>
 <div class="hero smaller"><p class="eyebrow">Итоги</p><h1 id="chart-title">Время <em>в цифрах</em></h1><p>Диаграмма учитывает завершённые занятия. Запланированные появятся в ней после окончания.</p></div>
 <section class="panel"><div class="panel-head"><h2 id="period-label">За день</h2><div class="switch" role="group" aria-label="Период"><button type="button" id="day-period" aria-pressed="true">День</button><button type="button" id="week-period" aria-pressed="false">Неделя</button></div></div><div class="chart-body"><div class="ring" id="ring" aria-hidden="true"><div><strong id="ratio">—</strong><span>полезное</span></div></div><div class="stats" id="stats"></div></div><p id="chart-note" class="hint"></p></section>
+</section>
+<section id="progress" aria-labelledby="progress-title" hidden>
+<div class="hero smaller"><p class="eyebrow">История</p><h1 id="progress-title">Твой <em>прогресс</em></h1></div>
+<section class="panel progress-panel">
+<div class="panel-head"><h2>За период</h2><div class="switch" role="group" aria-label="Период прогресса"><button type="button" id="progress-7" aria-pressed="true">7 дней</button><button type="button" id="progress-30" aria-pressed="false">30 дней</button></div></div>
+<div class="progress-controls"><div class="progress-date-controls"><button class="ghost" id="progress-prev" type="button" aria-label="Предыдущий период">‹</button><label class="date"><span class="sr">Последний день периода</span><input type="date" id="progress-date"></label><button class="ghost" id="progress-next" type="button" aria-label="Следующий период">›</button></div><button class="ghost" id="progress-today" type="button">Сегодня</button></div>
+<p class="hint" id="progress-range"></p>
+<div class="progress-summary"><div><span>Полезное время</span><strong id="progress-ratio">—</strong></div><div><span>Всего записано</span><strong id="progress-total">0 мин</strong></div></div>
+<div id="progress-breakdown" class="progress-breakdown"></div><p class="hint" id="progress-note"></p>
+</section>
+<section class="panel progress-panel"><div class="panel-head"><h2>По дням</h2><span class="hint">Нажми на день</span></div><div id="progress-days"></div></section>
 </section>
 <footer><button class="link sync-indicator" id="sync-open" type="button">Облако: не подключено</button><div><button id="export" class="link" type="button">Скачать копию</button><button id="import" class="link" type="button">Восстановить</button><input type="file" id="backup" accept=".json,application/json" hidden></div></footer><p class="feedback" id="feedback" role="status"></p>
 </main>
