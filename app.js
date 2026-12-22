@@ -88,7 +88,9 @@ function openForm(kind,r=null){
  let proposed=kind==='start'?(start??(d===dayKey(new Date())?now:parse(d,'08:00'))):(r?.end??(d===dayKey(new Date())?now:Math.min((start??parse(d,'08:00'))+60*minute,dateBounds(d,false)[1]-minute)));
  if(kind==='task'&&!r&&start!==null&&proposed<=start)proposed=Math.min(start+15*minute,dateBounds(d,false)[1]-minute);
  $('start-time').value=clock(proposed);$('start-time').parentElement.hidden=kind==='pause';$('pause-duration').value=r?.end?Math.round((r.end-r.start)/minute):15;
- $('interval-info').textContent=kind==='start'?'Укажи, с какого времени вести учёт.':start===null?'':'Начало автоматически: '+hm.format(start);
+ if($('auto-start')){$('auto-start').hidden=kind!=='task';$('auto-start-value').textContent=start===null?'—':hm.format(start);$('time-grid').hidden=kind==='pause';$('time-grid').classList.toggle('single',kind==='start');
+ const historical=d!==dayKey(new Date())?'Запись за '+dayFmt.format(parse(d,'12:00'))+'. ':'';
+ $('interval-info').textContent=historical+(kind==='start'?'Укажи, с какого времени вести учёт.':kind==='pause'&&start!==null?'Начало: '+hm.format(start):'');}else $('interval-info').textContent=kind==='start'?'Укажи, с какого времени вести учёт.':start===null?'':'Начало автоматически: '+hm.format(start);
  $('remove').hidden=!r;$('error').textContent='';$('editor').showModal();$(kind==='task'?'name':kind==='pause'?'pause-duration':'start-time').focus();
 }
 function ensureStart(action){
