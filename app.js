@@ -33,7 +33,7 @@ function validate(data){
  const starts={},ids=new Set();
  for(const [d,t] of Object.entries(data.starts)){if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!Number.isSafeInteger(t)||t%minute||t<0||t>fresh()||dayKey(new Date(t))!==d)throw Error('Неверное начало дня.');starts[d]=t}
  const rows=sortRows(data.rows.map(r=>{
-  if(!r||typeof r.id!=='string'||r.id.length>80||ids.has(r.id)||typeof r.title!=='string'||!r.title.trim()||r.title.length>160||!Object.hasOwn(label,r.rating)||!['task','pause'].includes(r.kind)||!Number.isSafeInteger(r.start)||r.start%minute||r.start<0||r.start>fresh()||(r.end!==null&&(!Number.isSafeInteger(r.end)||r.end%minute||r.end<=r.start||(r.kind==='task'&&r.end>fresh())||(r.kind==='pause'&&r.end>r.start+1440*minute))))throw Error('Неверная запись в журнале.');
+  if(!r||typeof r.id!=='string'||r.id.length>80||ids.has(r.id)||typeof r.title!=='string'||!r.title.trim()||r.title.length>160||!Object.hasOwn(label,r.rating)||!['task','pause'].includes(r.kind)||!Number.isSafeInteger(r.start)||r.start%minute||r.start<0||(r.end!==null&&(!Number.isSafeInteger(r.end)||r.end%minute||r.end<=r.start||(r.kind==='pause'&&r.end>r.start+1440*minute))))throw Error('Неверная запись в журнале.');
   ids.add(r.id);return {id:r.id,title:r.title,rating:r.rating,kind:r.kind,start:r.start,end:r.end};
  }));
  for(let i=1;i<rows.length;i++)if(rows[i-1].end===null||rows[i].start<rows[i-1].end)throw Error('Записи пересекаются.');
@@ -60,7 +60,7 @@ function render(){
  if(!tasks.length)list.append(create('p','Записей пока нет.','empty'));
  for(const r of tasks){
   const el=create('article',undefined,'entry'+(r.kind==='pause'?' pause':'')),from=Math.max(a,r.start),to=r.end===null?null:Math.min(b,r.end),time=create('time',hm.format(from)+(to===null?'':(' – '+(to===b?'24:00':hm.format(to)))));
-  const info=create('div');info.append(create('strong',r.title),create('small',to===null?'Старая незавершённая запись':span(to-from)+(r.end>fresh()?' · запланировано':'')));
+  const info=create('div');info.append(create('strong',r.title),create('small',to===null?'Старая незавершённая запись':span(to-from)+(r.end>fresh()?' · '+(r.start>fresh()?'запланировано':'в процессе'):'')));
   const actions=create('div',undefined,'entry-actions');const rating=create('select');rating.setAttribute('aria-label','Оценка: '+r.title);
   for(const [k,v] of Object.entries(label)){const o=create('option',v);o.value=k;rating.append(o)} rating.value=r.rating;
   rating.onchange=()=>{const n=copy(state);n.rows.find(x=>x.id===r.id).rating=rating.value;if(!save(n))rating.value=r.rating};
@@ -85,7 +85,8 @@ function openForm(kind,r=null){
  $('name-label').hidden=kind!=='task';$('name').required=kind==='task';$('rating-label').hidden=kind==='start';$('pause-duration-label').hidden=kind!=='pause';$('start-time').required=kind!=='pause';
  $('time-label').textContent=kind==='start'?'Начало':'Конец';
  $('name').value=r?.title??'';$('rating').value=r?.rating??'none';$('start-date').value=d;
- const proposed=kind==='start'?(start??(d===dayKey(new Date())?now:parse(d,'08:00'))):(r?.end??(d===dayKey(new Date())?now:Math.min((start??parse(d,'08:00'))+60*minute,dateBounds(d,false)[1]-minute)));
+ let proposed=kind==='start'?(start??(d===dayKey(new Date())?now:parse(d,'08:00'))):(r?.end??(d===dayKey(new Date())?now:Math.min((start??parse(d,'08:00'))+60*minute,dateBounds(d,false)[1]-minute)));
+ if(kind==='task'&&!r&&start!==null&&proposed<=start)proposed=Math.min(start+15*minute,dateBounds(d,false)[1]-minute);
  $('start-time').value=clock(proposed);$('start-time').parentElement.hidden=kind==='pause';$('pause-duration').value=r?.end?Math.round((r.end-r.start)/minute):15;
  $('interval-info').textContent=kind==='start'?'Укажи, с какого времени вести учёт.':start===null?'':'Начало автоматически: '+hm.format(start);
  $('remove').hidden=!r;$('error').textContent='';$('editor').showModal();$(kind==='task'?'name':kind==='pause'?'pause-duration':'start-time').focus();
@@ -99,7 +100,7 @@ function ensureStart(action){
 }
 function appendPause(){
  const d=date(),start=baseline(d),end=start+15*minute;
- if(start===null||start>fresh()){feedback('Сначала заверши предыдущую паузу или измени её длительность.');return}
+ if(start===null){feedback('Сначала укажи начало дня.');return}
  if(end>dateBounds(d,false)[1]){feedback('Пауза пересечёт полночь. Запиши её после завершения.');return}
  const n=copy(state);n.rows.push({id:uid(),title:'Пауза',kind:'pause',rating:'none',start,end});if(save(n))feedback('Пауза 15 минут добавлена. Длительность можно изменить.');
 }
@@ -118,11 +119,10 @@ $('form').onsubmit=e=>{
  }
  const idx=n.rows.findIndex(r=>r.id===editing),record=idx>=0?n.rows[idx]:null,start=record?.start??baseline(d),end=mode==='pause'?start+Number($('pause-duration').value)*minute:time;
  if(start===null||!Number.isFinite(end)||end<=start)return bad('Конец должен быть позже начала.');
- if(mode==='task'&&end>fresh())return bad('Укажи время завершения не позже текущего.');
  if(mode==='pause'&&(!Number.isInteger(Number($('pause-duration').value))||Number($('pause-duration').value)<1||Number($('pause-duration').value)>1440))return bad('Укажи целое число минут от 1 до 1440.');
  if(end>dateBounds(d,false)[1]&&(!record||record.end===null||record.end<=dateBounds(d,false)[1]))return bad('Запись не должна выходить за выбранный день.');
  const title=mode==='pause'?'Пауза':$('name').value.trim();if(!title)return bad('Напиши, чем занимался.');
- if(record){const next=n.rows[idx+1];if(next&&next.start===record.end){if(next.end!==null&&end>=next.end)return bad('Новый конец должен быть раньше конца следующего занятия.');if(end>fresh())return bad('Следующее занятие ещё не может начаться.');next.start=end} else if(next&&end>next.start)return bad('Запись пересекается со следующим занятием.');
+ if(record){const next=n.rows[idx+1];if(next&&next.start===record.end){if(next.end!==null&&end>=next.end)return bad('Новый конец должен быть раньше конца следующего занятия.');next.start=end} else if(next&&end>next.start)return bad('Запись пересекается со следующим занятием.');
   Object.assign(record,{title,end,rating:$('rating').value});
  }else n.rows.push({id:uid(),kind:'task',title,start,end,rating:$('rating').value});
  if(save(n))$('editor').close();else bad($('feedback').textContent||'Запись не сохранена.');
