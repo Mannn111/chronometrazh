@@ -12,8 +12,8 @@ body.ny-active #ny-garland{display:block;position:absolute;inset:0 0 auto;height
 body.ny-active.ny-snow-on #ny-snow{display:block}
 .ny-flake{position:absolute;top:-8px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#fffaf0;opacity:var(--opacity);animation:ny-drift var(--duration) linear var(--delay) infinite;will-change:transform}
 @keyframes ny-drift{0%{transform:translate3d(0,-12px,0)}100%{transform:translate3d(var(--drift),calc(100vh + 24px),0)}}
-body.ny-active .brand{position:relative}
-.ny-hat{display:none;pointer-events:none;position:absolute;top:-12px;left:19px;width:27px;height:27px;transform:rotate(18deg);transform-origin:50% 70%;overflow:visible}
-body.ny-active .ny-hat{display:block}
-@media(max-width:570px){body.ny-active{padding-top:25px}body.ny-active #ny-garland{height:25px}.ny-hat{width:23px;height:23px;left:14px;top:-9px}.ny-controls{width:100%}}
-@media(prefers-reduced-motion:reduce){.ny-flake{top:var(--still);animation:none;will-change:auto;transform:none}}
+@media(max-width:570px){body.ny-active{padding-top:25px}body.ny-active #ny-garland{height:25px}.ny-controls{width:100%}}
+/* Every lamp stays visible; only the soft halo slowly brightens and dims. */
+.ny-light-glow{opacity:.82;animation:ny-glow-breathe var(--ny-light-duration,4s) ease-in-out var(--ny-light-delay,0s) infinite alternate}
+@keyframes ny-glow-breathe{from{opacity:.38}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ny-light-glow{animation:none;opacity:.82}.ny-flake{top:var(--still);animation:none;will-change:auto;transform:none}}

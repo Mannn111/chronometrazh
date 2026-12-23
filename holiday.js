@@ -1,8 +1,8 @@
 /* Holiday decoration only. Does not read or write journal/cloud records. */
 (()=>{
 'use strict';
-const themeBtn=document.getElementById('ny-theme'),snowBtn=document.getElementById('ny-snow-toggle'),brand=document.querySelector('.brand');
-if(!themeBtn||!snowBtn||!brand)return;
+const themeBtn=document.getElementById('ny-theme'),snowBtn=document.getElementById('ny-snow-toggle');
+if(!themeBtn||!snowBtn)return;
 const key='takt.holiday.v1',ns='http://www.w3.org/2000/svg';
 const seasonal=(d=new Date())=>d.getMonth()===11&&d.getDate()>=20||d.getMonth()===0&&d.getDate()<=14;
 let prefs={theme:null,snow:true};
@@ -12,8 +12,6 @@ const el=(tag,attrs={})=>{const n=document.createElementNS(ns,tag);for(const [k,
 const garland=document.createElement('div');garland.id='ny-garland';garland.setAttribute('aria-hidden','true');
 const snow=document.createElement('div');snow.id='ny-snow';snow.setAttribute('aria-hidden','true');
 document.body.prepend(garland,snow);
-const hat=el('svg',{viewBox:'0 0 42 39',class:'ny-hat','aria-hidden':'true',focusable:'false'});
-hat.append(el('path',{d:'M4 28 C7 14 17 4 33 4 C29 10 25 20 29 28 Z',fill:'#D64246'}),el('path',{d:'M33 4 C29 10 25 20 29 28 L21 28 C20 15 25 10 33 4',fill:'#B9313B'}),el('rect',{x:2,y:26,width:29,height:8,rx:4,fill:'#F4EBDF'}),el('circle',{cx:34,cy:5,r:5,fill:'#F8F3EC'}));brand.append(hat);
 const colors=['#F86169','#FFCB65','#65D6A0','#66ADFA','#BC8AEC'];
 let lastWidth=0;
 function drawGarland(){
@@ -24,7 +22,7 @@ function drawGarland(){
  let path='M0 '+y(0);for(let i=1;i<=80;i++){const x=w*i/80;path+=' L'+x.toFixed(2)+' '+y(x).toFixed(2)}
  svg.append(el('path',{d:path,stroke:'#777B73','stroke-width':1.1,fill:'none'}));
  const defs=el('defs');colors.forEach((c,i)=>{const grad=el('radialGradient',{id:'ny-halo-'+i});grad.append(el('stop',{offset:'0','stop-color':c,'stop-opacity':.6}),el('stop',{offset:'1','stop-color':c,'stop-opacity':0}));defs.append(grad)});svg.append(defs);
- const count=Math.max(6,Math.round(w/46));for(let i=0;i<count;i++){const x=w*(i+.48)/count,yy=y(x),c=colors[i%colors.length];svg.append(el('circle',{cx:x,cy:yy+9,r:10,fill:'url(#ny-halo-'+i%colors.length+')'}),el('rect',{x:x-2.4,y:yy+1,width:4.8,height:4,rx:1.5,fill:'#676A63'}),el('ellipse',{cx:x,cy:yy+10,rx:3.3,ry:5.7,fill:c}),el('ellipse',{cx:x-1,cy:yy+8,rx:.7,ry:1.7,fill:'#FFF5E7','fill-opacity':.8}))}
+ const count=Math.max(6,Math.round(w/46));for(let i=0;i<count;i++){const x=w*(i+.48)/count,yy=y(x),c=colors[i%colors.length];svg.append(el('circle',{cx:x,cy:yy+9,r:10,class:'ny-light-glow',style:'--ny-light-delay:'+(-((i*0.49)%4.1)).toFixed(2)+'s;--ny-light-duration:'+(3.6+(i%5)*.24).toFixed(2)+'s',fill:'url(#ny-halo-'+i%colors.length+')'}),el('rect',{x:x-2.4,y:yy+1,width:4.8,height:4,rx:1.5,fill:'#676A63'}),el('ellipse',{cx:x,cy:yy+10,rx:3.3,ry:5.7,fill:c}),el('ellipse',{cx:x-1,cy:yy+8,rx:.7,ry:1.7,fill:'#FFF5E7','fill-opacity':.8}))}
  garland.replaceChildren(svg);
 }
 let generatedCount=0;
